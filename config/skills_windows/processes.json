@@ -1,0 +1,7 @@
+{
+  "name": "processes",
+  "trigger": "/top",
+  "description": "Processus les plus gourmands en ressources",
+  "icon": "📊",
+  "prompt": "Montre-moi les 10 processus qui consomment le plus de ressources :\n[EXEC: Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name,Id,CPU,WorkingSet]"
+}

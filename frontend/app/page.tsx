@@ -6,6 +6,7 @@ import ConfigPanel from "../components/ConfigPanel";
 import MemoryPanel from "../components/MemoryPanel";
 import ModelPanel from "../components/ModelPanel";
 import SearchResults from "../components/SearchResults";
+import { apiUrl, WS_URL } from "../lib/api";
 
 interface Message {
   role: "user" | "assistant" | "shell" | "plan";
@@ -60,12 +61,12 @@ export default function Home() {
 
   // Charger les skills au démarrage
   useEffect(() => {
-    fetch("http://localhost:8000/config/skills")
+    fetch(apiUrl("/config/skills"))
       .then(r => r.json()).then(setSkills).catch(() => {});
   }, []);
 
   const connect = useCallback(() => {
-    const ws = new WebSocket("ws://localhost:8000/chat/ws");
+    const ws = new WebSocket(WS_URL);
     wsRef.current = ws;
     ws.onopen = () => setConnected(true);
     ws.onclose = () => { setConnected(false); setStreaming(false); setTimeout(connect, 3000); };
@@ -223,7 +224,7 @@ export default function Home() {
   // Rafraîchir les skills quand le panel config se ferme
   useEffect(() => {
     if (panel !== "config") {
-      fetch("http://localhost:8000/config/skills")
+      fetch(apiUrl("/config/skills"))
         .then(r => r.json()).then(setSkills).catch(() => {});
     }
   }, [panel]);
@@ -234,7 +235,7 @@ export default function Home() {
 
     const searchMatch = text.match(/\[SEARCH:\s*(.+?)\]/i);
     if (searchMatch) {
-      fetch("http://localhost:8000/search/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: searchMatch[1] }) })
+      fetch(apiUrl("/search/"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: searchMatch[1] }) })
         .then(r => r.json()).then(d => { setSearchResults(d); setSearchQuery(searchMatch[1]); }).catch(() => {});
     }
 

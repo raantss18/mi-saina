@@ -1,3 +1,5 @@
+
+
 from pathlib import Path
 from pydantic_settings import BaseSettings
 
@@ -13,6 +15,8 @@ class Settings(BaseSettings):
     PORT: int = 8000
     MAX_SEARCH_RESULTS: int = 5
     SHELL_TIMEOUT: int = 30
+    # Shell utilisé sous Windows (vide = pwsh puis powershell ; ex. "cmd.exe")
+    SHELL_EXECUTABLE: str = ""
     # Demander une confirmation (Exécuter/Refuser) avant CHAQUE commande [EXEC:]
     CONFIRM_BEFORE_EXEC: bool = True
     # Nb max d'allers-retours modèle ↔ commandes par requête (boucle agentique)
@@ -32,6 +36,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = str(_ENV_FILE)
+        env_file_encoding = "utf-8"
 
 
 settings = Settings()

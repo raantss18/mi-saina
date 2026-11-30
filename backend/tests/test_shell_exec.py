@@ -4,8 +4,12 @@ Tests for services.shell_exec.execute_command.
 Safe commands (echo, false) are executed for real.
 Dangerous / sudo-blocked paths are tested without running a subprocess.
 """
+import sys
+
 import pytest
 from services.shell_exec import execute_command, is_dangerous
+
+IS_WINDOWS = sys.platform == "win32"
 
 
 class TestExecuteCommandBlocked:
@@ -26,6 +30,7 @@ class TestExecuteCommandBlocked:
         assert result["status"] == "blocked"
 
 
+@pytest.mark.skipif(IS_WINDOWS, reason="sudo/pacman n'existent pas sous Windows")
 class TestExecuteCommandSudo:
     @pytest.mark.asyncio
     async def test_sudo_without_password_returns_needs_sudo(self):
@@ -38,13 +43,22 @@ class TestExecuteCommandSudo:
         assert result["status"] == "needs_sudo"
 
 
+@pytest.mark.skipif(not IS_WINDOWS, reason="comportement spécifique à Windows")
+class TestExecuteCommandWindows:
+    @pytest.mark.asyncio
+    async def test_sudo_is_never_requested(self):
+        result = await execute_command("sudo apt install vim")
+        assert result["status"] != "needs_sudo"
+
+
 class TestExecuteCommandSafe:
     @pytest.mark.asyncio
     async def test_echo_returns_ok(self):
         result = await execute_command("echo hello world")
         assert result["status"] == "ok"
         assert result["returncode"] == 0
-        assert "hello world" in result["output"]
+        # PowerShell écrit chaque argument sur sa propre ligne.
+        assert "hello" in result["output"] and "world" in result["output"]
 
     @pytest.mark.asyncio
     async def test_false_returns_nonzero(self):
@@ -54,13 +68,16 @@ class TestExecuteCommandSafe:
 
     @pytest.mark.asyncio
     async def test_exit_code_captured(self):
-        result = await execute_command("bash -c 'exit 42'")
+        cmd = "exit 42" if IS_WINDOWS else "bash -c 'exit 42'"
+        result = await execute_command(cmd)
         assert result["status"] == "ok"
         assert result["returncode"] == 42
 
     @pytest.mark.asyncio
     async def test_multiline_output(self):
-        result = await execute_command("printf 'line1\\nline2\\nline3'")
+        cmd = ('Write-Output "line1`nline2`nline3"' if IS_WINDOWS
+               else "printf 'line1\\nline2\\nline3'")
+        result = await execute_command(cmd)
         assert result["status"] == "ok"
         assert "line1" in result["output"]
         assert "line2" in result["output"]
@@ -68,7 +85,8 @@ class TestExecuteCommandSafe:
 
     @pytest.mark.asyncio
     async def test_stderr_merged_with_stdout(self):
-        result = await execute_command("echo error >&2")
+        cmd = "[Console]::Error.WriteLine('error')" if IS_WINDOWS else "echo error >&2"
+        result = await execute_command(cmd)
         assert result["status"] == "ok"
         assert "error" in result["output"]
 

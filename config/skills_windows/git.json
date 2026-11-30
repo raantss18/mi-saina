@@ -1,0 +1,7 @@
+{
+  "name": "git",
+  "trigger": "/git",
+  "description": "Statut git du répertoire courant",
+  "icon": "🌿",
+  "prompt": "Donne-moi un résumé du statut git :\n[EXEC: git status; Write-Output '---'; git log --oneline -5]"
+}

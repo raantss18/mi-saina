@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { apiUrl } from "@/lib/api";
 
 interface Skill {
   name: string;
@@ -25,19 +26,19 @@ export default function ConfigPanel() {
   const emptySkill = (): Skill => ({ name: "", trigger: "/", description: "", icon: "⚡", prompt: "" });
 
   useEffect(() => {
-    fetch("http://localhost:8000/config/system-prompt")
+    fetch(apiUrl("/config/system-prompt"))
       .then(r => r.json()).then(d => { setSystemPrompt(d.content); setSavedPrompt(d.content); }).catch(() => {});
     fetchSkills();
   }, []);
 
   const fetchSkills = () => {
-    fetch("http://localhost:8000/config/skills")
+    fetch(apiUrl("/config/skills"))
       .then(r => r.json()).then(setSkills).catch(() => {});
   };
 
   const savePrompt = async () => {
     setSaving(true);
-    await fetch("http://localhost:8000/config/system-prompt", {
+    await fetch(apiUrl("/config/system-prompt"), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content: systemPrompt }),
@@ -50,12 +51,12 @@ export default function ConfigPanel() {
 
   const deleteSkill = async (name: string) => {
     if (!confirm(`Supprimer le skill "${name}" ?`)) return;
-    await fetch(`http://localhost:8000/config/skills/${encodeURIComponent(name)}`, { method: "DELETE" });
+    await fetch(apiUrl(`/config/skills/${encodeURIComponent(name)}`), { method: "DELETE" });
     fetchSkills();
   };
 
   const saveSkill = async (skill: Skill) => {
-    await fetch("http://localhost:8000/config/skills", {
+    await fetch(apiUrl("/config/skills"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(skill),

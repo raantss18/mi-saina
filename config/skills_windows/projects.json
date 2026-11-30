@@ -1,0 +1,7 @@
+{
+  "name": "projects",
+  "trigger": "/projects",
+  "description": "Lister mes projets GitHub locaux",
+  "icon": "📁",
+  "prompt": "Liste mes projets locaux et propose d'en ouvrir un dans VS Code :\n[EXEC: Get-ChildItem \"$env:USERPROFILE\\Documents\\GitHub\" -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name]"
+}

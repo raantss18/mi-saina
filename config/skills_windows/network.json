@@ -1,0 +1,7 @@
+{
+  "name": "network",
+  "trigger": "/net",
+  "description": "État du réseau et connexions actives",
+  "icon": "🌐",
+  "prompt": "Analyse l'état réseau :\n[EXEC: Get-NetIPConfiguration | Select-Object InterfaceAlias,IPv4Address,IPv4DefaultGateway; Write-Output '--- Connexions en écoute ---'; Get-NetTCPConnection -State Listen | Select-Object -First 20 LocalAddress,LocalPort,OwningProcess]"
+}

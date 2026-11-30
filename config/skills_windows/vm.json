@@ -1,0 +1,7 @@
+{
+  "name": "vm",
+  "trigger": "/vm",
+  "description": "Lister les machines virtuelles (Hyper-V / VirtualBox)",
+  "icon": "🧰",
+  "prompt": "Liste mes machines virtuelles (lecture seule). Pour en démarrer une, propose-moi d'ouvrir l'interface graphique (Hyper-V Manager ou VirtualBox) :\n[EXEC: Get-VM -ErrorAction SilentlyContinue | Select-Object Name,State; VBoxManage list vms]"
+}

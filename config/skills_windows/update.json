@@ -1,0 +1,7 @@
+{
+  "name": "update",
+  "trigger": "/update",
+  "description": "Mettre à jour les applications via winget",
+  "icon": "⬆️",
+  "prompt": "Mets à jour les applications installées via winget. Une fenêtre UAC peut apparaître, c'est normal :\n[EXEC: winget upgrade --all --include-unknown --accept-source-agreements --accept-package-agreements]"
+}

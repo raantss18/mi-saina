@@ -1,0 +1,7 @@
+{
+  "name": "sysinfo",
+  "trigger": "/sysinfo",
+  "description": "Infos système complètes (CPU, RAM, GPU, disque)",
+  "icon": "🖥️",
+  "prompt": "Exécute les commandes suivantes et résume les informations système :\n[EXEC: Write-Output '=== CPU ==='; Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name; Write-Output '=== RAM (Ko) ==='; Get-CimInstance Win32_OperatingSystem | Select-Object TotalVisibleMemorySize,FreePhysicalMemory; Write-Output '=== GPU ==='; Get-CimInstance Win32_VideoController | Select-Object Name,AdapterRAM; if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { nvidia-smi --query-gpu=name,memory.total,memory.used,temperature.gpu --format=csv,noheader }; Write-Output '=== DISQUES ==='; Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free; Write-Output '=== DEMARRAGE ==='; (Get-CimInstance Win32_OperatingSystem).LastBootUpTime]"
+}

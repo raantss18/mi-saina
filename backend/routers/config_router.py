@@ -1,19 +1,19 @@
 import json
 import os
-from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from services.app_paths import CONFIG_DIR, system_prompt_file, skills_dir
+
 router = APIRouter()
 
-CONFIG_DIR = Path(__file__).parent.parent.parent / "config"
-SYSTEM_PROMPT_FILE = CONFIG_DIR / "system_prompt.txt"
-SKILLS_DIR = CONFIG_DIR / "skills"
+SYSTEM_PROMPT_FILE = system_prompt_file()
+SKILLS_DIR = skills_dir()
 
 
 def _default_prompt() -> str:
-    return "Tu es mi-saina, un assistant IA local expert avec accès complet à la machine Linux."
+    return "Tu es mi-saina, un assistant IA local expert avec accès complet à la machine locale."
 
 
 # ── System prompt ─────────────────────────────────────────────────────────────
@@ -21,7 +21,7 @@ def _default_prompt() -> str:
 @router.get("/system-prompt")
 def get_system_prompt():
     if SYSTEM_PROMPT_FILE.exists():
-        return {"content": SYSTEM_PROMPT_FILE.read_text()}
+        return {"content": SYSTEM_PROMPT_FILE.read_text(encoding="utf-8")}
     return {"content": _default_prompt()}
 
 
@@ -32,7 +32,7 @@ class SystemPromptBody(BaseModel):
 @router.put("/system-prompt")
 def put_system_prompt(body: SystemPromptBody):
     CONFIG_DIR.mkdir(exist_ok=True)
-    SYSTEM_PROMPT_FILE.write_text(body.content)
+    SYSTEM_PROMPT_FILE.write_text(body.content, encoding="utf-8")
     return {"status": "ok"}
 
 
@@ -44,7 +44,7 @@ def list_skills():
     skills = []
     for f in sorted(SKILLS_DIR.glob("*.json")):
         try:
-            skills.append(json.loads(f.read_text()))
+            skills.append(json.loads(f.read_text(encoding="utf-8")))
         except Exception:
             pass
     return skills
@@ -63,7 +63,7 @@ def create_skill(skill: Skill):
     SKILLS_DIR.mkdir(parents=True, exist_ok=True)
     safe = "".join(c for c in skill.name if c.isalnum() or c in "-_")
     path = SKILLS_DIR / f"{safe}.json"
-    path.write_text(skill.model_dump_json(indent=2))
+    path.write_text(skill.model_dump_json(indent=2), encoding="utf-8")
     return {"status": "ok", "name": skill.name}
 
 

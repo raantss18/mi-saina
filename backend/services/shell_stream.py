@@ -16,13 +16,20 @@ Gestion root (EndeavourOS / Arch) :
 
 import asyncio
 import difflib
-import fcntl
 import os
-import pty
 import re
 import shlex
 import struct
-import termios
+import sys
+
+_IS_WINDOWS = sys.platform == "win32"
+
+if not _IS_WINDOWS:
+    # Modules POSIX uniquement (PTY natif). Sous Windows, l'implémentation
+    # vit dans services/shell_stream_win.py (ConPTY via pywinpty).
+    import fcntl
+    import pty
+    import termios
 
 ANSI_RE = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
 
@@ -66,9 +73,27 @@ DANGEROUS_PATTERNS = [
     r">\s+/dev/sd",
 ]
 
+# Commandes destructives spécifiques à Windows (cmd / PowerShell).
+WINDOWS_DANGEROUS_PATTERNS = [
+    r"\bformat\s+[a-z]:",
+    r"\bdiskpart\b",
+    r"\b(rd|rmdir)\s+/s\s+(/q\s+)?[a-z]:\\?\s*$",
+    r"\bdel\s+/[sfq]\b.*\s[a-z]:\\(?:\*|\s*$)",
+    r"\bremove-item\b(?=[^\n]*-recurse)(?=[^\n]*-force)[^\n]*\s[a-z]:\\\s*$",
+    r"\bbcdedit\b",
+    r"\bcipher\s+/w\b",
+    r"\bvssadmin\s+delete\b",
+    r"\breg\s+delete\s+hklm",
+    r"\b(stop-computer|restart-computer)\b",
+]
+
+
+def is_windows_dangerous(cmd: str) -> bool:
+    return any(re.search(p, cmd, re.IGNORECASE) for p in WINDOWS_DANGEROUS_PATTERNS)
+
 
 def _is_dangerous(cmd: str) -> bool:
-    return any(re.search(p, cmd) for p in DANGEROUS_PATTERNS)
+    return is_windows_dangerous(cmd) or any(re.search(p, cmd) for p in DANGEROUS_PATTERNS)
 
 
 def _strip_leading_sudo(cmd: str) -> str:
@@ -85,7 +110,11 @@ def _is_aur_helper(cmd: str) -> bool:
 
 
 def needs_root(cmd: str) -> bool:
-    """La commande nécessite-t-elle des privilèges root ?"""
+    """La commande nécessiterait-elle des privilèges root sur un système POSIX ?
+
+    Détection pure (indépendante de l'OS) : les appelants Windows ignorent ce
+    résultat, car l'élévation y passe par UAC / « Exécuter en administrateur ».
+    """
     s = cmd.strip()
     if s.startswith("sudo"):
         return True
@@ -113,9 +142,21 @@ def _command_head(cmd: str) -> str:
     return os.path.basename(toks[i]) if i < len(toks) else ""
 
 
+# Applications graphiques Windows courantes + lanceur `start`.
+WIN_GUI_APPS = {
+    "notepad", "mspaint", "calc", "explorer", "code", "code-insiders",
+    "chrome", "msedge", "firefox", "winword", "excel", "powerpnt",
+    "vlc", "wmplayer", "photos", "mstsc", "control", "taskmgr",
+    "devenv", "idea64", "pycharm64", "discord", "spotify", "steam",
+}
+WIN_GUI_LAUNCHERS = {"start", "start-process", "explorer"}
+
+
 def is_gui_command(cmd: str) -> bool:
     """La commande lance-t-elle une application graphique ?"""
     head = _command_head(cmd)
+    if _IS_WINDOWS and head.lower() in WIN_GUI_APPS | WIN_GUI_LAUNCHERS:
+        return True
     if head in GUI_APPS:
         return True
     if head in GUI_LAUNCHERS:
@@ -211,6 +252,12 @@ async def launch_gui(cmd: str):
     - exit ≠ 0 rapide (chemin invalide, etc.)    → message d'erreur + code
     - toujours en cours après un court délai      → vraie fenêtre ouverte → « lancée »
     """
+    if _IS_WINDOWS:
+        from services import shell_stream_win
+        async for ev in shell_stream_win.launch_gui(cmd):
+            yield ev
+        return
+
     inner = sanitize(cmd).rstrip("&").strip()        # le modèle ajoute parfois '&'
     # Auto-réparation : chemin inexistant (apostrophe typo, espaces) → vrai fichier
     inner, repaired = _repair_open_command(inner)
@@ -285,6 +332,19 @@ async def stream_pty(
       {"type": "error",     "message": str}
       {"type": "needs_sudo","command": str}
     """
+    if _IS_WINDOWS:
+        from services import shell_stream_win
+        async for ev in shell_stream_win.stream_pty(
+            cmd,
+            sudo_password=sudo_password,
+            timeout=timeout,
+            cols=cols,
+            rows=rows,
+            stdin_queue=stdin_queue,
+        ):
+            yield ev
+        return
+
     if _is_dangerous(cmd):
         yield {"type": "error", "message": "⛔ Commande bloquée : pattern dangereux."}
         return

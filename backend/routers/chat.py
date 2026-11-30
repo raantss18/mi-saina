@@ -1,5 +1,6 @@
 import asyncio
 import re
+import sys
 from pathlib import Path
 import json
 
@@ -16,19 +17,19 @@ from services.memory import (
 from services.shell_exec import execute_command
 from services.shell_stream import stream_pty
 from services.planner import should_plan, plan_task, fit_budget
+from services.app_paths import CONFIG_DIR, system_prompt_file
 
 router = APIRouter()
 
 EXEC_RE = re.compile(r'\[EXEC:\s*(.*?)\]', re.DOTALL)
-CONFIG_DIR = Path(__file__).parent.parent.parent / "config"
-SYSTEM_PROMPT_FILE = CONFIG_DIR / "system_prompt.txt"
+SYSTEM_PROMPT_FILE = system_prompt_file()
 
-_DEFAULT_SYSTEM = "Tu es mi-saina, un assistant IA local expert avec accès complet à la machine Linux."
+_DEFAULT_SYSTEM = "Tu es mi-saina, un assistant IA local expert avec accès complet à la machine locale."
 
 
 def _load_system_prompt() -> str:
     if SYSTEM_PROMPT_FILE.exists():
-        return SYSTEM_PROMPT_FILE.read_text()
+        return SYSTEM_PROMPT_FILE.read_text(encoding="utf-8")
     return _DEFAULT_SYSTEM
 
 
@@ -240,10 +241,14 @@ def _format_exec_feedback(results: list[tuple[str, str, int]]) -> str:
             out = out[:_MAX_FEEDBACK_CHARS] + "\n[…sortie tronquée…]"
         parts.append(f"$ {cmd}\n(code retour: {rc})\n{out or '(aucune sortie)'}")
     body = "\n\n".join(parts)
+    if sys.platform == "win32":
+        opener = '[EXEC: Start-Process -FilePath "C:\\chemin\\complet"]'
+    else:
+        opener = '[EXEC: xdg-open "/chemin/complet"]'
     return (
         "[RÉSULTAT DES COMMANDES EXÉCUTÉES]\n" + body +
         "\n\n[INSTRUCTION] Au vu de ces résultats, poursuis la tâche. S'il reste une "
-        "action à faire (par ex. ouvrir le fichier trouvé : [EXEC: xdg-open \"chemin complet\"]), "
+        f"action à faire (par ex. ouvrir le fichier trouvé : {opener}), "
         "fais-la maintenant. Si la tâche est terminée, donne ta réponse finale à l'utilisateur "
         "SANS nouvelle commande."
     )

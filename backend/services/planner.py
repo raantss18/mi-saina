@@ -9,6 +9,7 @@ Planification et gestion du contexte (adapté petite VRAM).
 
 import json
 import re
+import sys
 
 from config import settings
 from services.llm import complete
@@ -71,16 +72,24 @@ def should_plan(user_input: str) -> bool:
     return len(verbs) >= 2
 
 
-_PLAN_SYSTEM = (
-    "Tu es un planificateur de tâches pour un assistant Linux (EndeavourOS/Arch). "
-    "Découpe la demande en une courte liste ordonnée de sous-tâches CONCRÈTES, "
-    "autonomes et exécutables une par une. Chaque sous-tâche = une phrase d'action "
-    "impérative courte (ex. \"Trouver le projet LaTeX COMIA dans ~/Documents/GitHub\"). "
-    f"Maximum {settings.MAX_SUBTASKS} sous-tâches.\n"
-    "RÉPONDS STRICTEMENT par un tableau JSON de chaînes sur UNE ligne, et RIEN d'autre. "
-    "Exemple de format EXACT attendu :\n"
-    '["Première action", "Deuxième action", "Troisième action"]'
-)
+def _plan_system_prompt() -> str:
+    """Prompt du planificateur, adapté à la plateforme courante."""
+    if sys.platform == "win32":
+        machine = "Windows (PowerShell)"
+        example = 'Trouver le projet LaTeX COMIA dans $env:USERPROFILE\\Documents\\GitHub'
+    else:
+        machine = "Linux (EndeavourOS/Arch)"
+        example = 'Trouver le projet LaTeX COMIA dans ~/Documents/GitHub'
+    return (
+        f"Tu es un planificateur de tâches pour un assistant {machine}. "
+        "Découpe la demande en une courte liste ordonnée de sous-tâches CONCRÈTES, "
+        "autonomes et exécutables une par une. Chaque sous-tâche = une phrase d'action "
+        f"impérative courte (ex. \"{example}\"). "
+        f"Maximum {settings.MAX_SUBTASKS} sous-tâches.\n"
+        "RÉPONDS STRICTEMENT par un tableau JSON de chaînes sur UNE ligne, et RIEN d'autre. "
+        "Exemple de format EXACT attendu :\n"
+        '["Première action", "Deuxième action", "Troisième action"]'
+    )
 
 
 def _parse_subtasks(raw: str) -> list[str]:
@@ -141,7 +150,7 @@ async def _llm_plan(user_input: str) -> list[str]:
     """Planification par petit modèle (opt-in : peu fiable/lent en local 8 Go)."""
     try:
         raw = await complete(
-            [{"role": "system", "content": _PLAN_SYSTEM},
+            [{"role": "system", "content": _plan_system_prompt()},
              {"role": "user", "content": user_input}],
             model=settings.PLANNER_MODEL,
             num_predict=900,

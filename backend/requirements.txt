@@ -11,8 +11,9 @@ websockets>=11.0
 rich>=13.0.0
 sqlalchemy>=2.0.0
 aiosqlite>=0.19.0
-sentence-transformers>=2.2.0
 numpy>=1.24.0
+# PTY / ConPTY sous Windows (terminal interactif, streaming temps réel)
+pywinpty>=2.0.13; sys_platform == "win32"
 
 # Testing
 pytest>=7.4.0

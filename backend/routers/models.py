@@ -18,7 +18,8 @@ _ENV_FILE = os.path.join(
 def _update_env(model: str):
     if not os.path.exists(_ENV_FILE):
         return
-    lines = open(_ENV_FILE).readlines()
+    with open(_ENV_FILE, encoding="utf-8") as f:
+        lines = f.readlines()
     new_lines = []
     for line in lines:
         if line.startswith("REASONING_MODEL="):
@@ -27,7 +28,7 @@ def _update_env(model: str):
             new_lines.append(f"FAST_MODEL={model}\n")
         else:
             new_lines.append(line)
-    with open(_ENV_FILE, "w") as f:
+    with open(_ENV_FILE, "w", encoding="utf-8") as f:
         f.writelines(new_lines)
 
 

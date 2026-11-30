@@ -19,12 +19,20 @@ frontend/out/
 .env
 !.env.example
 
+# Secrets frontend Next.js
+frontend/.env.local
+frontend/.env.*.local
+!frontend/.env.local.example
+
 # Modèles — trop volumineux pour git
 *.gguf
 *.bin
 *.safetensors
 *.pt
 *.pth
+
+# Installeurs générés (Linux : script auto-extractible)
+*.run
 
 # Logs et données utilisateur
 *.log
